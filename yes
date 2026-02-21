@@ -1,0 +1,417 @@
+using System;
+
+namespace Gaetos_ScenarioD
+{
+    // --- INTERFACE FOR ADDITIONAL ROBUSTNESS ---
+    public interface IMaintainable
+    {
+        void PerformMaintenance();
+        DateTime LastMaintenanceDate { get; set; }
+    }
+
+    // --- BASE CLASS ---
+    public abstract class WaterFilter : IMaintainable
+    {
+        // Private fields for encapsulation
+        private string _filterId;
+        private int _usageCount;
+        private DateTime _lastMaintenance;
+
+        // Encapsulation: Public properties with validation logic
+        public string FilterID
+        {
+            get => _filterId;
+            set
+            {
+                if (string.IsNullOrWhiteSpace(value))
+                    throw new ArgumentException("Filter ID cannot be empty or null.");
+                if (value.Length < 3)
+                    throw new ArgumentException("Filter ID must be at least 3 characters long.");
+                _filterId = value;
+            }
+        }
+
+        public int UsageCount
+        {
+            get => _usageCount;
+            set
+            {
+                if (value < 0) 
+                    throw new ArgumentException("Usage count cannot be negative.");
+                if (value > 1000)
+                    throw new ArgumentOutOfRangeException("Usage count exceeds maximum limit (1000). Filter needs replacement.");
+                _usageCount = value;
+            }
+        }
+
+        // Interface implementation
+        public DateTime LastMaintenanceDate
+        {
+            get => _lastMaintenance;
+            set => _lastMaintenance = value;
+        }
+
+        // Constructor using : base() syntax concept (though this is the base class)
+        public WaterFilter(string id, int initialUsage)
+        {
+            FilterID = id;
+            UsageCount = initialUsage;
+            LastMaintenanceDate = DateTime.Now;
+        }
+
+        // Abstract method - must be overridden by derived classes
+        public abstract void ProcessWater();
+
+        // Virtual method for polymorphism
+        public virtual double CalculateEfficiency()
+        {
+            // Throw DivideByZeroException when UsageCount is 0
+            if (UsageCount == 0)
+            {
+                throw new DivideByZeroException($"Cannot calculate efficiency for filter {FilterID}: No water has passed through this filter yet.");
+            }
+            
+            // Base efficiency calculation
+            return 95.5 - (UsageCount * 0.05); // Efficiency decreases with usage
+        }
+
+        // Virtual method that can be overridden
+        public virtual void DisplayInfo()
+        {
+            Console.WriteLine($"Filter ID: {FilterID}");
+            Console.WriteLine($"Usage Count: {UsageCount}");
+            Console.WriteLine($"Last Maintenance: {LastMaintenanceDate.ToShortDateString()}");
+        }
+
+        // Interface method implementation
+        public void PerformMaintenance()
+        {
+            Console.WriteLine($"Performing maintenance on filter {FilterID}...");
+            LastMaintenanceDate = DateTime.Now;
+            UsageCount = Math.Max(0, UsageCount - 10); // Reduce usage count after maintenance
+        }
+    }
+
+    // --- SUB-CLASS: CARBON FILTER ---
+    public class CarbonFilter : WaterFilter
+    {
+        private int _physicalDebrisLevel;
+        private string _carbonType;
+
+        // Additional properties specific to CarbonFilter
+        public int PhysicalDebrisLevel
+        {
+            get => _physicalDebrisLevel;
+            set
+            {
+                if (value < 0) 
+                    throw new ArgumentException("Debris level cannot be negative.");
+                if (value > 100)
+                    throw new ArgumentOutOfRangeException("Debris level exceeds maximum capacity (100). Filter needs cleaning.");
+                _physicalDebrisLevel = value;
+            }
+        }
+
+        public string CarbonType
+        {
+            get => _carbonType;
+            set => _carbonType = value ?? "Activated Carbon";
+        }
+
+        // Inheritance: Using base() constructor
+        public CarbonFilter(string id, int usage, string carbonType = "Activated Carbon") 
+            : base(id, usage)
+        {
+            CarbonType = carbonType;
+            PhysicalDebrisLevel = 0;
+        }
+
+        // Override abstract method
+        public override void ProcessWater()
+        {
+            Console.WriteLine($"\n>>> [CARBON FILTER {FilterID}] Processing Water <<<");
+            Console.WriteLine($"Carbon Type: {CarbonType}");
+            Console.WriteLine($"Trapping physical debris and organic compounds...");
+            
+            // Simulate debris accumulation
+            PhysicalDebrisLevel += 5;
+            UsageCount++;
+            
+            Console.WriteLine($"Physical Debris Level: {PhysicalDebrisLevel}%");
+            Console.WriteLine($"Updated Usage Count: {UsageCount}");
+            
+            // Check if filter needs cleaning
+            if (PhysicalDebrisLevel > 80)
+            {
+                Console.WriteLine("WARNING: High debris level! Maintenance recommended soon.");
+            }
+        }
+
+        // Override virtual method
+        public override double CalculateEfficiency()
+        {
+            double baseEfficiency = base.CalculateEfficiency();
+            // Carbon filters lose efficiency with debris buildup
+            double debrisPenalty = PhysicalDebrisLevel * 0.3;
+            return Math.Max(0, baseEfficiency - debrisPenalty);
+        }
+
+        // Override display method
+        public override void DisplayInfo()
+        {
+            base.DisplayInfo();
+            Console.WriteLine($"Filter Type: Carbon Filter");
+            Console.WriteLine($"Carbon Type: {CarbonType}");
+            Console.WriteLine($"Debris Level: {PhysicalDebrisLevel}%");
+        }
+    }
+
+    // --- SUB-CLASS: CHEMICAL FILTER ---
+    public class ChemicalFilter : WaterFilter
+    {
+        private int _chemicalLevel;
+        private string _chemicalType;
+
+        // Additional properties specific to ChemicalFilter
+        public int ChemicalLevel
+        {
+            get => _chemicalLevel;
+            set
+            {
+                if (value < 0) 
+                    throw new ArgumentException("Chemical level cannot be negative.");
+                if (value > 100)
+                    throw new ArgumentOutOfRangeException("Chemical level exceeds maximum capacity (100). Filter needs regeneration.");
+                _chemicalLevel = value;
+            }
+        }
+
+        public string ChemicalType
+        {
+            get => _chemicalType;
+            set => _chemicalType = value ?? "Chlorine Neutralizer";
+        }
+
+        // Inheritance: Using base() constructor
+        public ChemicalFilter(string id, int usage, string chemicalType = "Chlorine Neutralizer") 
+            : base(id, usage)
+        {
+            ChemicalType = chemicalType;
+            ChemicalLevel = 50; // Start with 50% chemical capacity
+        }
+
+        // Override abstract method
+        public override void ProcessWater()
+        {
+            Console.WriteLine($"\n>>> [CHEMICAL FILTER {FilterID}] Processing Water <<<");
+            Console.WriteLine($"Chemical Type: {ChemicalType}");
+            Console.WriteLine($"Neutralizing chemical contaminants...");
+            
+            // Simulate chemical depletion
+            if (ChemicalLevel > 0)
+            {
+                ChemicalLevel -= 2;
+                UsageCount++;
+                Console.WriteLine($"Chemical Level: {ChemicalLevel}%");
+                Console.WriteLine($"Updated Usage Count: {UsageCount}");
+                
+                if (ChemicalLevel < 20)
+                {
+                    Console.WriteLine("WARNING: Low chemical level! Regeneration needed soon.");
+                }
+            }
+            else
+            {
+                throw new InvalidOperationException($"Chemical filter {FilterID} has depleted chemical levels. Cannot process water.");
+            }
+        }
+
+        // Override virtual method
+        public override double CalculateEfficiency()
+        {
+            double baseEfficiency = base.CalculateEfficiency();
+            // Chemical filters lose efficiency with chemical depletion
+            return baseEfficiency * (ChemicalLevel / 100.0);
+        }
+
+        // Override display method
+        public override void DisplayInfo()
+        {
+            base.DisplayInfo();
+            Console.WriteLine($"Filter Type: Chemical Filter");
+            Console.WriteLine($"Chemical Type: {ChemicalType}");
+            Console.WriteLine($"Chemical Level: {ChemicalLevel}%");
+        }
+    }
+
+    // --- MAIN PROGRAM ---
+    class Program
+    {
+        static void Main(string[] args)
+        {
+            // Robustness: Main try-catch-finally block
+            try
+            {
+                Console.WriteLine("╔══════════════════════════════════════════╗");
+                Console.WriteLine("║   CLEAN-WATER TREATMENT PLANT SYSTEM    ║");
+                Console.WriteLine("╚══════════════════════════════════════════╝\n");
+
+                // Demonstrate Inheritance and Polymorphism
+                DemonstrateFilters();
+
+                Console.WriteLine("\n═══════════════════════════════════════════");
+                Console.WriteLine("Press any key to continue to Exception Demo...");
+                Console.ReadKey();
+                Console.Clear();
+
+                // Demonstrate Exception Handling
+                DemonstrateExceptionHandling();
+
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"\n❌ UNHANDLED EXCEPTION: {ex.Message}");
+                Console.WriteLine($"Stack Trace: {ex.StackTrace}");
+            }
+            finally
+            {
+                // This will always execute
+                Console.WriteLine("\n═══════════════════════════════════════════");
+                Console.WriteLine("🔄 System Shutdown. Session Ended.");
+                Console.WriteLine("═══════════════════════════════════════════");
+                Console.ReadKey();
+            }
+        }
+
+        static void DemonstrateFilters()
+        {
+            try
+            {
+                Console.WriteLine("📋 DEMONSTRATING FILTER OPERATIONS\n");
+
+                // Create different types of filters - Polymorphism in action
+                WaterFilter[] filters = new WaterFilter[]
+                {
+                    new CarbonFilter("CARB-001", 5, "Premium Activated Carbon"),
+                    new ChemicalFilter("CHEM-101", 3, "Chlorine Neutralizer"),
+                    new CarbonFilter("CARB-002", 0, "Standard Carbon"),
+                    new ChemicalFilter("CHEM-102", 8, "Heavy Metal Remover")
+                };
+
+                // Polymorphism: Same method call behaves differently for each filter
+                foreach (WaterFilter filter in filters)
+                {
+                    Console.WriteLine("────────────────────────────────────────");
+                    filter.DisplayInfo();
+                    
+                    try
+                    {
+                        filter.ProcessWater(); // Polymorphic behavior
+                        
+                        // Calculate and display efficiency
+                        double efficiency = filter.CalculateEfficiency();
+                        Console.WriteLine($"✅ Current Efficiency: {efficiency:F2}%");
+                    }
+                    catch (DivideByZeroException ex)
+                    {
+                        Console.WriteLine($"⚠️ Efficiency Warning: {ex.Message}");
+                    }
+                    catch (InvalidOperationException ex)
+                    {
+                        Console.WriteLine($"⚠️ Operation Error: {ex.Message}");
+                    }
+                    
+                    Console.WriteLine();
+                }
+            }
+            catch (ArgumentException ex)
+            {
+                Console.WriteLine($"❌ Argument Error in filter creation: {ex.Message}");
+            }
+        }
+
+        static void DemonstrateExceptionHandling()
+        {
+            Console.WriteLine("⚠️ DEMONSTRATING EXCEPTION HANDLING\n");
+
+            // 1. DivideByZeroException demonstration
+            try
+            {
+                Console.WriteLine("Test 1: Attempting to calculate efficiency with zero usage...");
+                CarbonFilter newFilter = new CarbonFilter("TEST-001", 0);
+                
+                // This will throw DivideByZeroException
+                double efficiency = newFilter.CalculateEfficiency();
+                Console.WriteLine($"Efficiency: {efficiency}%");
+            }
+            catch (DivideByZeroException ex)
+            {
+                Console.WriteLine($"✅ Caught DivideByZeroException: {ex.Message}");
+            }
+            finally
+            {
+                Console.WriteLine("   → Finally block executed for Test 1\n");
+            }
+
+            // 2. ArgumentException demonstration
+            try
+            {
+                Console.WriteLine("Test 2: Attempting to create filter with invalid ID...");
+                CarbonFilter invalidFilter = new CarbonFilter("AB", 5); // ID too short
+            }
+            catch (ArgumentException ex)
+            {
+                Console.WriteLine($"✅ Caught ArgumentException: {ex.Message}");
+            }
+            finally
+            {
+                Console.WriteLine("   → Finally block executed for Test 2\n");
+            }
+
+            // 3. InvalidOperationException demonstration
+            try
+            {
+                Console.WriteLine("Test 3: Attempting to use depleted chemical filter...");
+                ChemicalFilter depletedFilter = new ChemicalFilter("CHEM-DEP", 10);
+                
+                // Simulate depletion by setting chemical level to 0
+                depletedFilter.ChemicalLevel = 0;
+                
+                // This will throw InvalidOperationException
+                depletedFilter.ProcessWater();
+            }
+            catch (InvalidOperationException ex)
+            {
+                Console.WriteLine($"✅ Caught InvalidOperationException: {ex.Message}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"❌ Unexpected error: {ex.Message}");
+            }
+            finally
+            {
+                Console.WriteLine("   → Finally block executed for Test 3\n");
+            }
+
+            // 4. ArgumentOutOfRangeException demonstration
+            try
+            {
+                Console.WriteLine("Test 4: Attempting to set invalid usage count...");
+                ChemicalFilter chemFilter = new ChemicalFilter("CHEM-999", 5);
+                chemFilter.UsageCount = 1500; // This exceeds maximum
+            }
+            catch (ArgumentOutOfRangeException ex)
+            {
+                Console.WriteLine($"✅ Caught ArgumentOutOfRangeException: {ex.Message}");
+            }
+            catch (ArgumentException ex)
+            {
+                Console.WriteLine($"✅ Caught ArgumentException: {ex.Message}");
+            }
+            finally
+            {
+                Console.WriteLine("   → Finally block executed for Test 4");
+            }
+        }
+    }
+}
